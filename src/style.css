@@ -1,0 +1,23 @@
+html,
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100%;
+  background: #000000;
+  color: #17130d;
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS Mincho", serif;
+}
+
+body {
+  min-height: 100vh;
+  overflow: hidden;
+}
+
+#game {
+  width: 100vw;
+  height: 100vh;
+}
+
+canvas {
+  display: block;
+}
