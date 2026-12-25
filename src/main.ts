@@ -12,9 +12,129 @@ type LevelData = {
   hearts: number;
 };
 
-const levels = levelsData as LevelData[];
+type ThemeData = {
+  name: string;
+  pairs: Array<Pick<LevelData, "normal" | "odd">>;
+};
+
+const baseLevels = levelsData as LevelData[];
+const themes: ThemeData[] = [
+  {
+    name: "小学校レベル",
+    pairs: [
+      { normal: "土", odd: "士" },
+      { normal: "日", odd: "目" },
+      { normal: "未", odd: "末" },
+      { normal: "犬", odd: "大" },
+      { normal: "人", odd: "入" },
+      { normal: "力", odd: "刀" },
+      { normal: "問", odd: "間" },
+      { normal: "氷", odd: "永" },
+      { normal: "治", odd: "冶" },
+      { normal: "緑", odd: "縁" }
+    ]
+  },
+  {
+    name: "常用漢字",
+    pairs: [
+      { normal: "待", odd: "侍" },
+      { normal: "晴", odd: "情" },
+      { normal: "議", odd: "儀" },
+      { normal: "識", odd: "織" },
+      { normal: "検", odd: "険" },
+      { normal: "構", odd: "購" },
+      { normal: "維", odd: "誰" },
+      { normal: "責", odd: "積" },
+      { normal: "移", odd: "秒" },
+      { normal: "微", odd: "徴" }
+    ]
+  },
+  {
+    name: "食べ物",
+    pairs: [
+      { normal: "米", odd: "来" },
+      { normal: "肉", odd: "内" },
+      { normal: "茶", odd: "荼" },
+      { normal: "酒", odd: "洒" },
+      { normal: "飯", odd: "飲" },
+      { normal: "魚", odd: "魯" },
+      { normal: "卵", odd: "印" },
+      { normal: "菜", odd: "葉" },
+      { normal: "餅", odd: "餞" },
+      { normal: "麺", odd: "麹" }
+    ]
+  },
+  {
+    name: "自然",
+    pairs: [
+      { normal: "山", odd: "出" },
+      { normal: "川", odd: "州" },
+      { normal: "森", odd: "林" },
+      { normal: "雨", odd: "雪" },
+      { normal: "海", odd: "梅" },
+      { normal: "風", odd: "鳳" },
+      { normal: "岩", odd: "岸" },
+      { normal: "草", odd: "革" },
+      { normal: "雲", odd: "曇" },
+      { normal: "滝", odd: "瀧" }
+    ]
+  },
+  {
+    name: "感情",
+    pairs: [
+      { normal: "心", odd: "必" },
+      { normal: "喜", odd: "嘉" },
+      { normal: "悲", odd: "罪" },
+      { normal: "怒", odd: "怨" },
+      { normal: "愛", odd: "憂" },
+      { normal: "楽", odd: "薬" },
+      { normal: "怖", odd: "恰" },
+      { normal: "憎", odd: "増" },
+      { normal: "恋", odd: "変" },
+      { normal: "驚", odd: "警" }
+    ]
+  },
+  {
+    name: "動物",
+    pairs: [
+      { normal: "犬", odd: "太" },
+      { normal: "牛", odd: "午" },
+      { normal: "羊", odd: "半" },
+      { normal: "馬", odd: "鳥" },
+      { normal: "魚", odd: "魯" },
+      { normal: "猫", odd: "描" },
+      { normal: "猿", odd: "遠" },
+      { normal: "鹿", odd: "麓" },
+      { normal: "鶴", odd: "鷹" },
+      { normal: "亀", odd: "竜" }
+    ]
+  },
+  {
+    name: "地名",
+    pairs: [
+      { normal: "京", odd: "享" },
+      { normal: "阪", odd: "坂" },
+      { normal: "崎", odd: "埼" },
+      { normal: "岡", odd: "同" },
+      { normal: "島", odd: "鳥" },
+      { normal: "浜", odd: "横" },
+      { normal: "浦", odd: "蒲" },
+      { normal: "津", odd: "律" },
+      { normal: "城", odd: "域" },
+      { normal: "都", odd: "郡" }
+    ]
+  }
+];
+
+const defaultTheme = themes[0];
+const createThemeLevels = (theme: ThemeData) =>
+  baseLevels.slice(0, 10).map((level, index) => ({
+    ...level,
+    ...theme.pairs[index]
+  }));
+const secretLevel = baseLevels.find((level) => level.level === 11);
 const assetPath = (path: string) => `${import.meta.env.BASE_URL}assets/${path}`;
-type ScreenMode = "menu" | "achievements" | "replay" | "playing" | "cutscene";
+type ScreenMode = "menu" | "themeSelect" | "achievements" | "replay" | "playing" | "cutscene";
 const welcomeAchievementKey = "achievement.welcome";
 const clearLevel10AchievementKey = "achievement.clearLevel10";
 const firstGameOverAchievementKey = "achievement.firstGameOver";
@@ -24,6 +144,8 @@ const clearedLevelsKey = "progress.clearedLevels";
 const guchaguchaAchievementKey = "achievement.guchagucha";
 const jamamonoAchievementKey = "achievement.jamamonoWaDokei";
 const level11AchievementKey = "achievement.level11TooHard";
+const level11AchievementResetKey = "migration.level11TooHardResetForGameOver";
+const level11ClearAchievementKey = "achievement.level11ImpossibleClear";
 const secretIntroText = "あくぇろいうｐごいめりえうｒむ934jりｒ３いおｒｐだ５４「７ｐ６「７」４よ";
 const level1HordeCount = 20;
 
@@ -43,6 +165,8 @@ const colors = {
 class GameScene extends Phaser.Scene {
   private screenMode: ScreenMode = "menu";
   private levelIndex = 0;
+  private selectedTheme = defaultTheme;
+  private levels = createThemeLevels(defaultTheme);
   private currentLevel!: LevelData;
   private targetIndex = 0;
   private mistakesLeft = 0;
@@ -71,6 +195,7 @@ class GameScene extends Phaser.Scene {
   private guchaguchaAchievementUnlocked = false;
   private jamamonoAchievementUnlocked = false;
   private level11AchievementUnlocked = false;
+  private level11ClearAchievementUnlocked = false;
   private level1ClearedForSecret = false;
   private titleClickCount = 0;
   private secretButtonVisible = false;
@@ -81,6 +206,9 @@ class GameScene extends Phaser.Scene {
   private clearedLevels = new Set<number>();
   private menuObjects: Phaser.GameObjects.GameObject[] = [];
   private achievementObjects: Phaser.GameObjects.GameObject[] = [];
+  private achievementScrollObjects: Phaser.GameObjects.GameObject[] = [];
+  private achievementScrollOffset = 0;
+  private achievementScrollMax = 0;
   private replayObjects: Phaser.GameObjects.GameObject[] = [];
   private achievementToastObjects: Phaser.GameObjects.GameObject[] = [];
   private gridObjects: Phaser.GameObjects.GameObject[] = [];
@@ -146,8 +274,14 @@ class GameScene extends Phaser.Scene {
       localStorage.getItem(guchaguchaAchievementKey) === "true";
     this.jamamonoAchievementUnlocked =
       localStorage.getItem(jamamonoAchievementKey) === "true";
+    if (localStorage.getItem(level11AchievementResetKey) !== "true") {
+      localStorage.removeItem(level11AchievementKey);
+      localStorage.setItem(level11AchievementResetKey, "true");
+    }
     this.level11AchievementUnlocked =
       localStorage.getItem(level11AchievementKey) === "true";
+    this.level11ClearAchievementUnlocked =
+      localStorage.getItem(level11ClearAchievementKey) === "true";
 
     this.statusText = this.add.text(32, 22, "", {
       align: "center",
@@ -195,8 +329,9 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-ESC", this.returnToMenu, this);
     this.input.keyboard?.on("keydown-SPACE", this.useRepeller, this);
     this.input.keyboard?.on("keydown-Z", this.handleSecretHelperKey, this);
+    this.input.on("wheel", this.handleAchievementWheel, this);
     this.input.on("pointerup", () => {
-      if (this.screenMode === "menu") {
+      if (this.screenMode === "menu" || this.screenMode === "themeSelect") {
         this.playMenuMusic();
       }
     });
@@ -272,14 +407,7 @@ class GameScene extends Phaser.Scene {
     startButton.setInteractive({ useHandCursor: true });
     startButton.on("pointerover", () => startButton.setColor("#f1d26a"));
     startButton.on("pointerout", () => startButton.setColor(colors.uiText));
-    startButton.on("pointerdown", () => {
-      this.clearMenu();
-      this.setHudVisible(true);
-      this.replayLevelActive = false;
-      this.repellerLevelIndex = Phaser.Math.Between(4, Math.min(9, levels.length - 1));
-      this.repellerUsed = false;
-      this.startLevel(0);
-    });
+    startButton.on("pointerdown", () => this.showThemeSelect());
 
     const achievementsButton = this.add.text(
       this.scale.width / 2,
@@ -336,6 +464,95 @@ class GameScene extends Phaser.Scene {
       secretButton.on("pointerdown", () => this.beginSecretLevelIntro());
       this.menuObjects.push(secretButton);
     }
+  }
+
+  private startTheme(theme: ThemeData) {
+    this.selectedTheme = theme;
+    this.levels = createThemeLevels(theme);
+    this.clearMenu();
+    this.setHudVisible(true);
+    this.replayLevelActive = false;
+    this.secretLevelActive = false;
+    this.repellerLevelIndex = Phaser.Math.Between(4, Math.min(9, this.levels.length - 1));
+    this.repellerUsed = false;
+    this.startLevel(0);
+  }
+
+  private showThemeSelect() {
+    this.screenMode = "themeSelect";
+    this.stopGameMusic();
+    this.stopAchievementsMusic();
+    this.playMenuMusic();
+    this.clearMenu();
+    this.clearAchievements();
+    this.clearReplay();
+    this.setHudVisible(false);
+
+    const title = this.add.text(
+      this.scale.width / 2,
+      this.scale.height * 0.2,
+      "どのテーマにしますか？",
+      {
+        align: "center",
+        color: colors.uiText,
+        fontFamily: this.fontFamily,
+        fontSize: `${Math.max(32, Math.floor(this.scale.width * 0.044))}px`,
+        fontStyle: "bold"
+      }
+    );
+    title.setOrigin(0.5);
+
+    const columns = this.scale.width < 700 ? 2 : 3;
+    const buttonWidth = Math.min(220, this.scale.width * 0.28);
+    const buttonHeight = 58;
+    const gapX = 20;
+    const gapY = 18;
+    const totalWidth = columns * buttonWidth + (columns - 1) * gapX;
+    const startX = this.scale.width / 2 - totalWidth / 2 + buttonWidth / 2;
+    const startY = this.scale.height * 0.38;
+
+    const themeObjects: Phaser.GameObjects.GameObject[] = [title];
+    themes.forEach((theme, index) => {
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      const x = startX + col * (buttonWidth + gapX);
+      const y = startY + row * (buttonHeight + gapY);
+      const box = this.add.rectangle(x, y, buttonWidth, buttonHeight, 0x101010)
+        .setStrokeStyle(2, 0xffffff)
+        .setInteractive({ useHandCursor: true });
+      const label = this.add.text(x, y, theme.name, {
+        align: "center",
+        color: colors.uiText,
+        fontFamily: this.fontFamily,
+        fontSize: `${Math.max(18, Math.floor(buttonHeight * 0.36))}px`
+      });
+      label.setOrigin(0.5);
+      box.on("pointerover", () => {
+        box.setStrokeStyle(3, colors.hover);
+        label.setColor("#f1d26a");
+      });
+      box.on("pointerout", () => {
+        box.setStrokeStyle(2, 0xffffff);
+        label.setColor(colors.uiText);
+      });
+      box.on("pointerdown", () => this.startTheme(theme));
+      themeObjects.push(box, label);
+    });
+
+    const backButton = this.add.text(this.scale.width / 2, this.scale.height - 72, "戻る", {
+      align: "center",
+      color: colors.uiText,
+      fontFamily: this.fontFamily,
+      fontSize: "28px"
+    });
+    backButton.setOrigin(0.5);
+    backButton.setInteractive({ useHandCursor: true });
+    backButton.on("pointerover", () => backButton.setColor("#f1d26a"));
+    backButton.on("pointerout", () => backButton.setColor(colors.uiText));
+    backButton.on("pointerdown", () => this.showMenu());
+    themeObjects.push(backButton);
+
+    this.menuObjects.push(...themeObjects);
   }
 
   private handleTitleClick() {
@@ -407,15 +624,14 @@ class GameScene extends Phaser.Scene {
   }
 
   private startSecretLevel11() {
-    const level11Index = levels.findIndex((level) => level.level === 11);
-    if (level11Index < 0) {
+    if (!secretLevel) {
       return;
     }
 
     this.secretLevelActive = true;
     this.replayLevelActive = false;
     this.setHudVisible(true);
-    this.startLevel(level11Index);
+    this.startLevel(0, secretLevel);
   }
 
   private showReplay() {
@@ -437,7 +653,7 @@ class GameScene extends Phaser.Scene {
     });
     title.setOrigin(0.5);
 
-    const cleared = levels.filter((level) => this.clearedLevels.has(level.level));
+    const cleared = this.levels.filter((level) => this.clearedLevels.has(level.level));
     if (cleared.length === 0) {
       const emptyText = this.add.text(
         this.scale.width / 2,
@@ -506,7 +722,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private startReplayLevel(levelNumber: number) {
-    const index = levels.findIndex((level) => level.level === levelNumber);
+    const index = this.levels.findIndex((level) => level.level === levelNumber);
     if (index < 0 || !this.clearedLevels.has(levelNumber)) {
       return;
     }
@@ -530,84 +746,77 @@ class GameScene extends Phaser.Scene {
     this.clearReplay();
     this.setHudVisible(false);
 
-    const title = this.add.text(this.scale.width / 2, 72, "実績", {
+    const compact = this.scale.width < 760 || this.scale.height < 680;
+    const title = this.add.text(this.scale.width / 2, compact ? 46 : 72, "実績", {
       align: "center",
       color: colors.uiText,
       fontFamily: this.fontFamily,
-      fontSize: "42px",
+      fontSize: compact ? "34px" : "42px",
       fontStyle: "bold"
     });
     title.setOrigin(0.5);
 
-    const leftX = this.scale.width * 0.28;
-    const rightX = this.scale.width * 0.72;
-    const row1 = this.scale.height * 0.2;
-    const row2 = this.scale.height * 0.38;
-    const row3 = this.scale.height * 0.56;
-    const row4 = this.scale.height * 0.74;
+    const achievementItems = [
+      ["achievementWelcome", "ようこそ！", "ゲームを初めてプレイすると獲得", this.welcomeAchievementUnlocked],
+      ["achievementClearLevel10", "クリアだよ！", "Level 10までクリアすると獲得", this.clearLevel10AchievementUnlocked],
+      ["achievementFirstGameOver", "まあ最初はね...", "一回ゲームオーバーになると獲得", this.firstGameOverAchievementUnlocked],
+      ["achievementFirstGameOver", "10点!", "10回ゲームオーバーになると獲得", this.tenGameOversAchievementUnlocked],
+      ["achievementGuchagucha", "あーぐちゃぐちゃだ（？）", "タイトルを10回クリックすると獲得", this.guchaguchaAchievementUnlocked],
+      ["achievementJamamono", "邪魔者はどけい！", "邪魔者を銃で追い払うと獲得", this.jamamonoAchievementUnlocked],
+      ["achievementLevel11TooHard", "あ、これ無理だ。難しすぎる。", "秘密のレベル11でゲームオーバーになると獲得", this.level11AchievementUnlocked],
+      [null, "クリア不可能！だけどなんでクリアした？", "秘密のレベル11をクリアすると獲得", this.level11ClearAchievementUnlocked]
+    ] as const;
+    const columns = compact ? 1 : 2;
+    const cardWidth = compact
+      ? Math.min(620, this.scale.width * 0.86)
+      : Math.min(520, this.scale.width * 0.4);
+    const cardHeight = compact ? 96 : 132;
+    const gapX = 26;
+    const gapY = compact ? 16 : 22;
+    const totalWidth = columns * cardWidth + (columns - 1) * gapX;
+    const startX = this.scale.width / 2 - totalWidth / 2 + cardWidth / 2;
+    const listTop = compact ? 92 : 118;
+    const listBottom = compact ? this.scale.height - 76 : this.scale.height - 122;
+    const viewportHeight = Math.max(120, listBottom - listTop);
+    const rows = Math.ceil(achievementItems.length / columns);
+    const contentHeight = rows * cardHeight + Math.max(0, rows - 1) * gapY;
+    this.achievementScrollMax = Math.max(0, contentHeight - viewportHeight);
+    this.achievementScrollOffset = Phaser.Math.Clamp(
+      this.achievementScrollOffset,
+      0,
+      this.achievementScrollMax
+    );
+    const startY = listTop + cardHeight / 2 - this.achievementScrollOffset;
 
-    this.addAchievementCard(
-      leftX,
-      row1,
-      "achievementWelcome",
-      "ようこそ！",
-      "ゲームを初めてプレイすると獲得",
-      this.welcomeAchievementUnlocked
-    );
-    this.addAchievementCard(
-      rightX,
-      row1,
-      "achievementClearLevel10",
-      "クリアだよ！",
-      "Level 10までクリアすると獲得",
-      this.clearLevel10AchievementUnlocked
-    );
-    this.addAchievementCard(
-      leftX,
-      row2,
-      "achievementFirstGameOver",
-      "まあ最初はね...",
-      "一回ゲームオーバーになると獲得",
-      this.firstGameOverAchievementUnlocked
-    );
-    this.addAchievementCard(
-      rightX,
-      row2,
-      "achievementFirstGameOver",
-      "10点!",
-      "10回ゲームオーバーになると獲得",
-      this.tenGameOversAchievementUnlocked
-    );
-    this.addAchievementCard(
-      leftX,
-      row3,
-      "achievementGuchagucha",
-      "あーぐちゃぐちゃだ（？）",
-      "タイトルを10回クリックすると獲得",
-      this.guchaguchaAchievementUnlocked
-    );
-    this.addAchievementCard(
-      rightX,
-      row3,
-      "achievementJamamono",
-      "邪魔者はどけい！",
-      "邪魔者を銃で追い払うと獲得",
-      this.jamamonoAchievementUnlocked
-    );
-    this.addAchievementCard(
-      leftX,
-      row4,
-      "achievementLevel11TooHard",
-      "あ、これ無理だ。難しすぎる。",
-      "秘密のレベル11に到達すると獲得",
-      this.level11AchievementUnlocked
-    );
+    const maskShape = this.add.graphics();
+    maskShape.fillStyle(0xffffff);
+    maskShape.fillRect(0, listTop, this.scale.width, viewportHeight);
+    maskShape.setVisible(false);
+    const listMask = maskShape.createGeometryMask();
+    this.achievementObjects.push(maskShape);
 
-    const backButton = this.add.text(this.scale.width / 2, this.scale.height - 72, "戻る", {
+    achievementItems.forEach(([imageKey, itemTitle, description, unlocked], index) => {
+      const col = index % columns;
+      const row = Math.floor(index / columns);
+      this.addAchievementCard(
+        startX + col * (cardWidth + gapX),
+        startY + row * (cardHeight + gapY),
+        cardWidth,
+        cardHeight,
+        imageKey,
+        itemTitle,
+        description,
+        unlocked,
+        compact,
+        listMask
+      );
+    });
+
+    const backButton = this.add.text(this.scale.width / 2, compact ? this.scale.height - 34 : this.scale.height - 72, "戻る", {
       align: "center",
       color: colors.uiText,
       fontFamily: this.fontFamily,
-      fontSize: "28px"
+      fontSize: compact ? "24px" : "28px"
     });
     backButton.setOrigin(0.5);
     backButton.setInteractive({ useHandCursor: true });
@@ -624,71 +833,98 @@ class GameScene extends Phaser.Scene {
   private addAchievementCard(
     centerX: number,
     centerY: number,
-    imageKey: string,
+    cardWidth: number,
+    cardHeight: number,
+    imageKey: string | null,
     title: string,
     descriptionText: string,
-    unlocked: boolean
+    unlocked: boolean,
+    compact: boolean,
+    mask?: Phaser.Display.Masks.GeometryMask
   ) {
-    const cardWidth = Math.min(520, this.scale.width * 0.4);
-    const cardHeight = 144;
     const cardX = centerX;
     const card = this.add.rectangle(cardX, centerY, cardWidth, cardHeight, 0x101010)
       .setStrokeStyle(2, 0xffffff);
     card.setAlpha(unlocked ? 1 : 0.65);
 
-    const iconFrame = this.add.rectangle(cardX - cardWidth / 2 + 68, centerY, 84, 84, 0xffffff)
+    const iconSize = compact ? 64 : 84;
+    const iconFrame = this.add.rectangle(
+      cardX - cardWidth / 2 + (compact ? 54 : 68),
+      centerY,
+      iconSize,
+      iconSize,
+      0xffffff
+    )
       .setStrokeStyle(2, 0xffffff);
     iconFrame.setAlpha(unlocked ? 1 : 0.55);
-    const icon = this.add.image(iconFrame.x, iconFrame.y, imageKey);
-    const iconScale = Math.min(72 / icon.width, 72 / icon.height);
-    icon.setScale(iconScale);
+    const icon = imageKey
+      ? this.add.image(iconFrame.x, iconFrame.y, imageKey)
+      : this.add.rectangle(iconFrame.x, iconFrame.y, iconSize - 14, iconSize - 14, 0x000000);
+    if (icon instanceof Phaser.GameObjects.Image) {
+      const iconScale = Math.min((iconSize - 12) / icon.width, (iconSize - 12) / icon.height);
+      icon.setScale(iconScale);
+    }
     if (unlocked) {
       icon.setAlpha(1);
-      icon.clearTint();
+      if (icon instanceof Phaser.GameObjects.Image) {
+        icon.clearTint();
+      }
     } else {
       icon.setAlpha(0.35);
-      icon.setTint(0x777777);
+      if (icon instanceof Phaser.GameObjects.Image) {
+        icon.setTint(0x777777);
+      }
     }
 
-    const name = this.add.text(cardX - cardWidth / 2 + 122, centerY - 32, title, {
+    const textX = cardX - cardWidth / 2 + (compact ? 104 : 122);
+    const textWidth = cardWidth - (compact ? 124 : 146);
+    const name = this.add.text(textX, centerY + (compact ? -26 : -32), title, {
       color: unlocked ? colors.uiText : "#9a9a9a",
       fontFamily: this.fontFamily,
-      fontSize: "19px",
-      fontStyle: "bold"
+      fontSize: compact ? "20px" : "19px",
+      fontStyle: "bold",
+      wordWrap: { width: textWidth }
     });
     name.setOrigin(0, 0.5);
 
-    const description = this.add.text(cardX - cardWidth / 2 + 122, centerY + 8, descriptionText, {
+    const description = this.add.text(textX, centerY + (compact ? 8 : 8), descriptionText, {
       color: unlocked ? colors.muted : "#777777",
       fontFamily: this.fontFamily,
-      fontSize: "14px",
-      wordWrap: { width: cardWidth - 146 }
+      fontSize: compact ? "14px" : "14px",
+      wordWrap: { width: textWidth }
     });
     description.setOrigin(0, 0.5);
 
     const stateText = this.add.text(
-      cardX - cardWidth / 2 + 122,
-      centerY + 48,
+      textX,
+      centerY + (compact ? 34 : 48),
       unlocked ? "入手済み" : "未入手",
       {
         color: unlocked ? "#f1d26a" : "#777777",
         fontFamily: this.fontFamily,
-        fontSize: "16px"
+        fontSize: compact ? "16px" : "16px"
       }
     );
     stateText.setOrigin(0, 0.5);
 
-    this.achievementObjects.push(card, iconFrame, icon, name, description, stateText);
+    const cardObjects = [card, iconFrame, icon, name, description, stateText];
+    for (const object of cardObjects) {
+      if (mask) {
+        object.setMask(mask);
+      }
+    }
+    this.achievementObjects.push(...cardObjects);
+    this.achievementScrollObjects.push(...cardObjects);
   }
 
-  private startLevel(index: number) {
+  private startLevel(index: number, overrideLevel?: LevelData) {
     this.stopMenuMusic();
     this.stopAchievementsMusic();
     this.playGameMusic();
     this.clearReplay();
     this.screenMode = "playing";
     this.levelIndex = index;
-    this.currentLevel = levels[this.levelIndex];
+    this.currentLevel = overrideLevel ?? this.levels[this.levelIndex];
     if (this.currentLevel.level === 11) {
       this.currentLevel = { ...this.currentLevel };
       this.level11HelperAvailable = this.secretHelperArmed;
@@ -702,7 +938,7 @@ class GameScene extends Phaser.Scene {
       this.currentLevel.rows * this.currentLevel.cols - 1
     );
 
-    this.statusText.setText(`レベル ${this.currentLevel.level}`);
+    this.statusText.setText(`${this.selectedTheme.name}  レベル ${this.currentLevel.level}`);
     this.objectiveText.setText(
       `${this.currentLevel.normal} の中から ${this.currentLevel.odd} を探せ`
     );
@@ -1017,6 +1253,8 @@ class GameScene extends Phaser.Scene {
       this.layoutLevel();
     } else if (this.screenMode === "menu") {
       this.layoutMenu();
+    } else if (this.screenMode === "themeSelect") {
+      this.layoutThemeSelect();
     } else if (this.screenMode === "achievements") {
       this.layoutAchievements();
     } else if (this.screenMode === "replay") {
@@ -1025,32 +1263,43 @@ class GameScene extends Phaser.Scene {
   }
 
   private layoutMenu() {
-    const [title, startButton, achievementsButton, replayButton] = this.menuObjects;
-    if (title instanceof Phaser.GameObjects.Text) {
-      title.setPosition(this.scale.width / 2, this.scale.height * 0.34);
-      title.setFontSize(Math.max(48, Math.floor(this.scale.width * 0.07)));
-    }
-    if (startButton instanceof Phaser.GameObjects.Text) {
-      startButton.setPosition(this.scale.width / 2, this.scale.height * 0.5);
-      startButton.setFontSize(Math.max(28, Math.floor(this.scale.width * 0.034)));
-    }
-    if (achievementsButton instanceof Phaser.GameObjects.Text) {
-      achievementsButton.setPosition(this.scale.width / 2, this.scale.height * 0.59);
-      achievementsButton.setFontSize(Math.max(26, Math.floor(this.scale.width * 0.03)));
-    }
-    if (replayButton instanceof Phaser.GameObjects.Text) {
-      replayButton.setPosition(this.scale.width / 2, this.scale.height * 0.68);
-      replayButton.setFontSize(Math.max(24, Math.floor(this.scale.width * 0.028)));
-    }
-    const secretButton = this.menuObjects[4];
-    if (secretButton instanceof Phaser.GameObjects.Text) {
-      secretButton.setPosition(this.scale.width / 2, this.scale.height * 0.77);
-      secretButton.setFontSize(Math.max(24, Math.floor(this.scale.width * 0.028)));
-    }
+    this.showMenu();
+  }
+
+  private layoutThemeSelect() {
+    this.showThemeSelect();
   }
 
   private layoutAchievements() {
     this.showAchievements();
+  }
+
+  private handleAchievementWheel(
+    _pointer: Phaser.Input.Pointer,
+    _gameObjects: Phaser.GameObjects.GameObject[],
+    _deltaX: number,
+    deltaY: number
+  ) {
+    if (this.screenMode !== "achievements" || this.achievementScrollMax <= 0) {
+      return;
+    }
+
+    const nextOffset = Phaser.Math.Clamp(
+      this.achievementScrollOffset + deltaY * 0.75,
+      0,
+      this.achievementScrollMax
+    );
+    const movement = this.achievementScrollOffset - nextOffset;
+    if (movement === 0) {
+      return;
+    }
+
+    this.achievementScrollOffset = nextOffset;
+    for (const object of this.achievementScrollObjects) {
+      if ("y" in object && typeof object.y === "number") {
+        object.y += movement;
+      }
+    }
   }
 
   private layoutReplay() {
@@ -1101,7 +1350,7 @@ class GameScene extends Phaser.Scene {
     }
 
     if (this.secretLevelActive && this.currentLevel.level === 11) {
-      this.unlockLevel11Achievement();
+      this.unlockLevel11ClearAchievement();
       this.messageText.setText("秘密のレベル11クリア！");
       return;
     }
@@ -1128,7 +1377,7 @@ class GameScene extends Phaser.Scene {
     }
 
     const nextIndex = this.levelIndex + 1;
-    if (nextIndex >= levels.length) {
+    if (nextIndex >= this.levels.length) {
       this.messageText.setText("全レベルクリア！");
       return;
     }
@@ -1161,6 +1410,9 @@ class GameScene extends Phaser.Scene {
     }
     this.messageText.setText(`${reason}  クリックでリトライ`);
     if (this.secretLevelActive && this.currentLevel.level === 11) {
+      if (result === "gameOver") {
+        this.unlockLevel11Achievement();
+      }
       this.resetSecretRoute();
       this.transitionEvent = this.time.delayedCall(1000, () => this.showMenu());
       return;
@@ -1191,7 +1443,7 @@ class GameScene extends Phaser.Scene {
     this.overlayText.setDepth(10);
   }
 
-  private showAchievementToast(title: string, imageKey: string) {
+  private showAchievementToast(title: string, imageKey?: string) {
     this.playAchievementUnlockSound();
 
     for (const object of this.achievementToastObjects) {
@@ -1233,9 +1485,13 @@ class GameScene extends Phaser.Scene {
       .setStrokeStyle(1, 0xffffff);
     iconFrame.setDepth(31);
 
-    const icon = this.add.image(iconFrame.x, iconFrame.y, imageKey);
-    const scale = Math.min(66 / icon.width, 66 / icon.height);
-    icon.setScale(scale);
+    const icon = imageKey
+      ? this.add.image(iconFrame.x, iconFrame.y, imageKey)
+      : this.add.rectangle(iconFrame.x, iconFrame.y, 62, 62, 0x000000);
+    if (icon instanceof Phaser.GameObjects.Image) {
+      const scale = Math.min(66 / icon.width, 66 / icon.height);
+      icon.setScale(scale);
+    }
     icon.setDepth(32);
 
     this.achievementToastObjects.push(panel, heading, name, iconFrame, icon);
@@ -1320,6 +1576,9 @@ class GameScene extends Phaser.Scene {
       object.destroy();
     }
     this.achievementObjects = [];
+    this.achievementScrollObjects = [];
+    this.achievementScrollOffset = 0;
+    this.achievementScrollMax = 0;
   }
 
   private clearReplay() {
@@ -1631,6 +1890,14 @@ class GameScene extends Phaser.Scene {
       this.level11AchievementUnlocked = true;
       localStorage.setItem(level11AchievementKey, "true");
       this.showAchievementToast("あ、これ無理だ。難しすぎる。", "achievementLevel11TooHard");
+    }
+  }
+
+  private unlockLevel11ClearAchievement() {
+    if (!this.level11ClearAchievementUnlocked) {
+      this.level11ClearAchievementUnlocked = true;
+      localStorage.setItem(level11ClearAchievementKey, "true");
+      this.showAchievementToast("クリア不可能！だけどなんでクリアした？");
     }
   }
 
