@@ -32,7 +32,7 @@ export class Challenges {
   private started = 0;
   active = false;
 
-  constructor(private themes: Theme[], private home: () => void) {
+  constructor(private themes: Theme[], private home: () => void, private openThemes: () => void) {
     this.root.id = "challenge";
     document.body.append(this.root);
     window.addEventListener("hashchange", () => {
@@ -65,10 +65,11 @@ export class Challenges {
     return panel;
   }
 
-  private hub() {
+  hub() {
     const panel = this.screen("チャレンジ");
     const list = element("div");
     list.className = "modes";
+    list.append(button("テーマ", this.openThemes));
     for (const mode of [daily,endless,chaos]) list.append(button(mode, () => this.play(mode)));
     list.append(button("ステージ作成", () => this.editor()), button("ランキング", () => this.ranks(endless)));
     if (unlocked()) list.append(button(secret, () => this.play(secret)));

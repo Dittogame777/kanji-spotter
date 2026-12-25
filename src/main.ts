@@ -165,6 +165,7 @@ const colors = {
 
 class GameScene extends Phaser.Scene {
   private challenges!: Challenges;
+  private themesFromChallenge = false;
   private screenMode: ScreenMode = "menu";
   private levelIndex = 0;
   private selectedTheme = defaultTheme;
@@ -261,7 +262,11 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
-    this.challenges = new Challenges(themes, () => this.showMenu());
+    this.challenges = new Challenges(themes, () => this.showMenu(), () => {
+      this.showMenu();
+      this.themesFromChallenge = true;
+      this.showThemeSelect();
+    });
     this.cameras.main.setBackgroundColor(colors.paper);
     this.welcomeAchievementUnlocked =
       localStorage.getItem(welcomeAchievementKey) === "true";
@@ -348,6 +353,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private showMenu() {
+    this.themesFromChallenge = false;
     this.screenMode = "menu";
     this.stopGameMusic();
     this.stopAchievementsMusic();
@@ -557,7 +563,7 @@ class GameScene extends Phaser.Scene {
     backButton.setInteractive({ useHandCursor: true });
     backButton.on("pointerover", () => backButton.setColor("#f1d26a"));
     backButton.on("pointerout", () => backButton.setColor(colors.uiText));
-    backButton.on("pointerdown", () => this.showMenu());
+    backButton.on("pointerdown", () => this.returnToMenu());
     themeObjects.push(backButton);
 
     this.menuObjects.push(...themeObjects);
@@ -1620,6 +1626,11 @@ class GameScene extends Phaser.Scene {
   }
 
   private returnToMenu() {
+    if (this.screenMode === "themeSelect" && this.themesFromChallenge) {
+      this.showMenu();
+      this.challenges.hub();
+      return;
+    }
     if (this.challenges.active) return this.showMenu();
     if (this.screenMode === "menu") {
       return;
