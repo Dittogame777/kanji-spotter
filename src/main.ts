@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import levelsData from "./levels.json";
 import "./style.css";
+import { Challenges } from "./challenges";
 
 type LevelData = {
   level: number;
@@ -163,6 +164,7 @@ const colors = {
 };
 
 class GameScene extends Phaser.Scene {
+  private challenges!: Challenges;
   private screenMode: ScreenMode = "menu";
   private levelIndex = 0;
   private selectedTheme = defaultTheme;
@@ -259,6 +261,7 @@ class GameScene extends Phaser.Scene {
   }
 
   create() {
+    this.challenges = new Challenges(themes, () => this.showMenu());
     this.cameras.main.setBackgroundColor(colors.paper);
     this.welcomeAchievementUnlocked =
       localStorage.getItem(welcomeAchievementKey) === "true";
@@ -337,6 +340,7 @@ class GameScene extends Phaser.Scene {
     });
     this.unlockWelcomeAchievement();
     this.showMenu();
+    this.challenges.openLink();
   }
 
   update(_time: number, delta: number) {
@@ -369,6 +373,7 @@ class GameScene extends Phaser.Scene {
     this.overlayText = undefined;
     this.setHudVisible(false);
     this.clearMenu();
+    this.challenges.menu();
 
     const title = this.add.text(
       this.scale.width / 2,
@@ -467,9 +472,11 @@ class GameScene extends Phaser.Scene {
   }
 
   private startTheme(theme: ThemeData) {
+    this.challenges.beginTheme(theme.name);
     this.selectedTheme = theme;
     this.levels = createThemeLevels(theme);
     this.clearMenu();
+    this.challenges.hide();
     this.setHudVisible(true);
     this.replayLevelActive = false;
     this.secretLevelActive = false;
@@ -484,6 +491,7 @@ class GameScene extends Phaser.Scene {
     this.stopAchievementsMusic();
     this.playMenuMusic();
     this.clearMenu();
+    this.challenges.hide();
     this.clearAchievements();
     this.clearReplay();
     this.setHudVisible(false);
@@ -572,6 +580,7 @@ class GameScene extends Phaser.Scene {
     this.stopGameMusic();
     this.stopAchievementsMusic();
     this.clearMenu();
+    this.challenges.hide();
     this.clearAchievements();
     this.clearReplay();
     this.setHudVisible(false);
@@ -602,6 +611,7 @@ class GameScene extends Phaser.Scene {
   private beginSecretLevelIntro() {
     this.stopMenuMusic();
     this.clearMenu();
+    this.challenges.hide();
     this.clearAchievements();
     this.clearReplay();
     this.setHudVisible(false);
@@ -640,6 +650,7 @@ class GameScene extends Phaser.Scene {
     this.stopAchievementsMusic();
     this.playMenuMusic();
     this.clearMenu();
+    this.challenges.hide();
     this.clearAchievements();
     this.clearReplay();
     this.setHudVisible(false);
@@ -737,6 +748,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private showAchievements() {
+    this.challenges.hide();
     this.screenMode = "achievements";
     this.stopMenuMusic();
     this.stopGameMusic();
@@ -764,13 +776,14 @@ class GameScene extends Phaser.Scene {
       ["achievementGuchagucha", "あーぐちゃぐちゃだ（？）", "タイトルを10回クリックすると獲得", this.guchaguchaAchievementUnlocked],
       ["achievementJamamono", "邪魔者はどけい！", "邪魔者を銃で追い払うと獲得", this.jamamonoAchievementUnlocked],
       ["achievementLevel11TooHard", "あ、これ無理だ。難しすぎる。", "秘密のレベル11でゲームオーバーになると獲得", this.level11AchievementUnlocked],
-      [null, "クリア不可能！だけどなんでクリアした？", "秘密のレベル11をクリアすると獲得", this.level11ClearAchievementUnlocked]
+      [null, "クリア不可能！だけどなんでクリアした？", "秘密のレベル11をクリアすると獲得", this.level11ClearAchievementUnlocked],
+      [null, "真夜中の生還者", "呪われた漢字をクリアすると獲得", localStorage.getItem("achievement.midnight") === "true"]
     ] as const;
     const columns = compact ? 1 : 2;
     const cardWidth = compact
       ? Math.min(620, this.scale.width * 0.86)
       : Math.min(520, this.scale.width * 0.4);
-    const cardHeight = compact ? 96 : 132;
+    const cardHeight = cardWidth < 410 ? 208 : 152;
     const gapX = 26;
     const gapY = compact ? 16 : 22;
     const totalWidth = columns * cardWidth + (columns - 1) * gapX;
@@ -870,7 +883,7 @@ class GameScene extends Phaser.Scene {
         icon.clearTint();
       }
     } else {
-      icon.setAlpha(0.35);
+      icon.setAlpha(imageKey ? 0.35 : 1);
       if (icon instanceof Phaser.GameObjects.Image) {
         icon.setTint(0x777777);
       }
@@ -878,26 +891,26 @@ class GameScene extends Phaser.Scene {
 
     const textX = cardX - cardWidth / 2 + (compact ? 104 : 122);
     const textWidth = cardWidth - (compact ? 124 : 146);
-    const name = this.add.text(textX, centerY + (compact ? -26 : -32), title, {
+    const name = this.add.text(textX, centerY - cardHeight / 2 + 10, title, {
       color: unlocked ? colors.uiText : "#9a9a9a",
       fontFamily: this.fontFamily,
       fontSize: compact ? "20px" : "19px",
       fontStyle: "bold",
-      wordWrap: { width: textWidth }
+      wordWrap: { width: textWidth, useAdvancedWrap: true }
     });
-    name.setOrigin(0, 0.5);
+    name.setOrigin(0);
 
-    const description = this.add.text(textX, centerY + (compact ? 8 : 8), descriptionText, {
+    const description = this.add.text(textX, name.y + name.height + 6, descriptionText, {
       color: unlocked ? colors.muted : "#777777",
       fontFamily: this.fontFamily,
       fontSize: compact ? "14px" : "14px",
-      wordWrap: { width: textWidth }
+      wordWrap: { width: textWidth, useAdvancedWrap: true }
     });
-    description.setOrigin(0, 0.5);
+    description.setOrigin(0);
 
     const stateText = this.add.text(
       textX,
-      centerY + (compact ? 34 : 48),
+      centerY + cardHeight / 2 - 20,
       unlocked ? "入手済み" : "未入手",
       {
         color: unlocked ? "#f1d26a" : "#777777",
@@ -1249,6 +1262,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private layoutCurrentScreen() {
+    if (this.challenges.active) return;
     if (this.screenMode === "playing") {
       this.layoutLevel();
     } else if (this.screenMode === "menu") {
@@ -1351,6 +1365,7 @@ class GameScene extends Phaser.Scene {
 
     if (this.secretLevelActive && this.currentLevel.level === 11) {
       this.unlockLevel11ClearAchievement();
+      this.challenges.secret();
       this.messageText.setText("秘密のレベル11クリア！");
       return;
     }
@@ -1369,6 +1384,7 @@ class GameScene extends Phaser.Scene {
     }
 
     if (this.currentLevel.level >= 10) {
+      this.challenges.finishTheme();
       if (this.currentLevel.level === 10) {
         this.unlockClearLevel10Achievement();
       }
@@ -1604,6 +1620,7 @@ class GameScene extends Phaser.Scene {
   }
 
   private returnToMenu() {
+    if (this.challenges.active) return this.showMenu();
     if (this.screenMode === "menu") {
       return;
     }

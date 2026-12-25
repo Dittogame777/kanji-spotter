@@ -21,3 +21,61 @@ body {
 canvas {
   display: block;
 }
+
+#challenge {
+  position: fixed;
+  color: white;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+#challenge.launcher { bottom: 4%; left: 50%; transform: translateX(-50%); }
+#challenge.screen { inset: 0; overflow: auto; background: #060606; overscroll-behavior: contain; }
+#challenge article { width: min(94%, 590px); margin: auto; padding: 18px 0; }
+#challenge h2 { font-size: 28px; margin: 8px 0 18px; }
+#challenge p { white-space: pre-line; line-height: 1.6; margin: 8px 0; }
+#challenge strong { display: block; min-height: 24px; color: #f1d26a; }
+#challenge :is(button,input,select) {
+  box-sizing: border-box;
+  padding: 10px 16px;
+  margin: 6px;
+  background: #141414;
+  border: 1px solid #999;
+  color: white;
+  font: inherit;
+  font-size: 18px;
+  max-width: 95%;
+}
+#challenge button { cursor: pointer; touch-action: manipulation; }
+#challenge button:disabled { color: #aaa; cursor: default; font-size: 14px; }
+#challenge button:enabled:hover, #challenge.launcher button { color:#f1d26a; border-color:#f1d26a; }
+#challenge .modes { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); margin: 24px 0; }
+#challenge .modes button { min-height: 62px; }
+#challenge label { display:flex; align-items:center; justify-content:space-between; }
+#challenge label input { width: 90px; }
+#challenge ol { text-align:left; margin: 12px auto; max-width: 320px; }
+#challenge li { padding: 8px; border-bottom: 1px solid #444; }
+#challenge .board {
+  display:grid;
+  position: relative;
+  overflow:hidden;
+  width:min(100%, max(270px, 100dvh - 230px));
+  aspect-ratio:1;
+  container-type:inline-size;
+  grid-template-columns:repeat(var(--n),1fr);
+  grid-template-rows:repeat(var(--n),1fr);
+  margin: 12px auto;
+  gap:1px;
+}
+#challenge .board button {
+  background:white; color:#17130d; border:0; margin:0; padding:0; max-width:none;
+  min-width:0; min-height:0; line-height:1; font-size:calc(75cqi / var(--n));
+}
+#challenge .board button:enabled:hover { background:#f1d26a; color:black; }
+#challenge .board[data-effect="2"] button { animation:turn 4s linear infinite; border-radius:50%; }
+#challenge .board[data-effect="3"] { animation:flip 3s steps(1) infinite; }
+#challenge .board[data-effect="curse"] button { background:#230707; color:#ff8888; animation:fade 2s alternate infinite; }
+#challenge .board img { position:absolute; width:16%; pointer-events:none; animation:cross 3s linear alternate infinite; }
+@keyframes turn { to { transform:rotate(360deg); } }
+@keyframes flip { 35%,85% { transform:rotate(180deg); } 100% { transform:none; } }
+@keyframes fade { to { color:#8e3939; } }
+@keyframes cross { from {left:0} to {left:84%} }
