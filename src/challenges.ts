@@ -2,6 +2,9 @@ type Pair = { normal: string; odd: string };
 type Theme = { name: string; pairs: Pair[] };
 type Stage = Pair & { size: number; seconds: number };
 const endless = "エンドレス";
+const ranksUrl = import.meta.env.PROD ? "https://nkkcrkubedgsohltcbro.supabase.co/functions/v1/ranks" : "./api/ranks";
+const rankHeaders: Record<string,string> = import.meta.env.PROD
+  ? { apikey: "sb_publishable_7CVNOi3Bk3J5E9teIO8Njg_1JNYHfKi" } : {};
 const daily = "今日の漢字";
 const chaos = "おふざけ";
 const curse = "呪われた漢字";
@@ -256,7 +259,7 @@ export class Challenges {
         if (!name.value.trim()) { info.textContent="名前を入力してください"; return; }
         submit.disabled = true;
         try {
-          const response = await fetch("./api/ranks",{method:"POST",headers:{"Content-Type":"application/json"},
+          const response = await fetch(ranksUrl,{method:"POST",headers:{...rankHeaders,"Content-Type":"application/json"},
             body:JSON.stringify({mode,value,name:name.value.trim()})});
           if (!response.ok) throw Error();
           const {rank} = await response.json();
@@ -281,7 +284,9 @@ export class Challenges {
     const list = element("ol");
     panel.append(select,element("strong",rank ? "今回の順位　"+rank+"位" : "上位10件"),list,button("戻る",()=>this.hub()));
     try {
-      const data = await (await fetch("./api/ranks?mode="+encodeURIComponent(mode))).json();
+      const response = await fetch(ranksUrl+"?mode="+encodeURIComponent(mode), {headers:rankHeaders,cache:"no-store"});
+      if (!response.ok) throw Error();
+      const data = await response.json();
       for (const row of data) list.append(element("li",row.name+"　"+this.format(mode,row.value)));
       if (!data.length) list.textContent="まだ記録がありません";
     } catch {list.textContent="ランキングに接続できません";}
